@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.DS_Store
+kohra-server/data/*.json
+.env

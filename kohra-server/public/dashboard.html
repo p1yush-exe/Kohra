@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kohra · Live Corridor</title>
+  <style>
+    :root { --bg:#F7F3EB; --card:#FFFDF8; --line:#DFD5C0; --ink:#1F2421; --sub:#555D57; --teal:#1C7C6B; --marigold:#D98A16; --red:#C7432B; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    .trim { height:6px; background:repeating-linear-gradient(90deg,var(--teal) 0 18px,var(--marigold) 18px 36px,var(--red) 36px 54px,#FFFDF8 54px 62px); }
+    header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:18px; }
+    .pill { background:#E2F1ED; color:#125348; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    main { max-width:980px; margin:20px auto; padding:0 16px; display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+    h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:var(--teal); }
+    .row { padding:9px 10px; background:var(--bg); border-radius:10px; margin-bottom:8px; font-size:13px; border:1px solid var(--line); }
+    .empty { color:var(--sub); font-size:13px; }
+    .btn { background:var(--teal); color:#fff; text-decoration:none; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="trim"></div>
+  <header>
+    <h1>Kohra · कोहरा <span class="pill" id="status">Connecting…</span></h1>
+    <a class="btn" href="http://localhost:8081" target="_blank">Open App</a>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Live Users (<span id="userCount">0</span>)</h2>
+      <div id="users" class="empty">Waiting for users to join…</div>
+    </section>
+    <section class="card">
+      <h2>Hazard Reports (<span id="hzCount">0</span>)</h2>
+      <div id="hazards" class="empty">No active hazards.</div>
+    </section>
+  </main>
+  <script>
+    async function load() {
+      const r = await fetch('/api/state');
+      const s = await r.json();
+      document.getElementById('userCount').textContent = s.users.length;
+      document.getElementById('hzCount').textContent = s.hazards.length;
+      document.getElementById('users').innerHTML = s.users.length
+        ? s.users.map(u => `<div class="row"><b>${u.name}</b> · ${u.handle}<br><small>${u.vehicle} · ${u.lat.toFixed(3)}, ${u.lng.toFixed(3)}</small></div>`).join('')
+        : '<div class="empty">Waiting for users to join…</div>';
+      document.getElementById('hazards').innerHTML = s.hazards.length
+        ? s.hazards.map(h => `<div class="row"><b>${h.title}</b><br>${h.note}<br><small>${h.reportedBy} · ${h.geohash}</small></div>`).join('')
+        : '<div class="empty">No active hazards.</div>';
+    }
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onopen = () => { document.getElementById('status').textContent = 'Live'; load(); };
+    ws.onmessage = () => load();
+    ws.onclose = () => { document.getElementById('status').textContent = 'Offline'; };
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Kohra",
+    "slug": "kohra-copilot",
+    "version": "0.1.0-prototype",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F3EB",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Kohra uses your location and speed to cache your next 30-minute highway corridor map and show nearby drivers.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Kohra caches corridor maps every 30 minutes ahead of your route during foggy highway drives.",
+        "NSMicrophoneUsageDescription": "Kohra uses the microphone for hands-free voice fog reports, highway calls, and walkie-talkie radio.",
+        "NSLocalNetworkUsageDescription": "Kohra uses local peer-to-peer radio to let nearby drivers talk via walkie-talkie without cell service."
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS",
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "BLUETOOTH_ADVERTISE",
+        "NEARBY_WIFI_DEVICES"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Kohra caches your next 30-min fog corridor map and displays nearby drivers."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

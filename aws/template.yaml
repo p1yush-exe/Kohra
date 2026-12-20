@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Kohra v0.1 — Voice-first fog & highway hazard co-pilot.
+  Mirrors the local laptop prototype server (kohra-server) onto AWS serverless infrastructure.
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        HAZARDS_TABLE: !Ref HazardsTable
+        TALK_INBOX_TABLE: !Ref TalkInboxTable
+        BEDROCK_MODEL_ID: anthropic.claude-3-5-haiku-20241022-v1:0
+        POLLY_VOICE_HI: Kajal
+        POLLY_VOICE_EN: Kajal
+
+Resources:
+  # 1. DynamoDB — Geohashed Live Hazard State
+  HazardsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: kohra-hazards
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: geohash
+          AttributeType: S
+        - AttributeName: hazardKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: geohash
+          KeyType: HASH
+        - AttributeName: hazardKey
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # 2. DynamoDB — Deduplicated Talk Request Inbox (Anti-Spam per sender)
+  TalkInboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: kohra-talk-inbox
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: recipientId
+          AttributeType: S
+        - AttributeName: senderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: recipientId
+          KeyType: HASH
+        - AttributeName: senderId
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # 3. API Gateway (REST + WebSocket)
+  KohraApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors: "'*'"
+
+  # 4. Lambda — Hazard & Corridor Ingestion + Voice Co-pilot Orchestrator
+  HazardIngestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../kohra-server/src
+      Handler: lambda-hazards.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HazardsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - transcribe:StartStreamTranscription
+                - polly:SynthesizeSpeech
+              Resource: '*'
+      Events:
+        GetHazards:
+          Type: Api
+          Properties:
+            RestApiId: !Ref KohraApi
+            Path: /api/hazards
+            Method: GET
+        CreateHazard:
+          Type: Api
+          Properties:
+            RestApiId: !Ref KohraApi
+            Path: /api/hazards
+            Method: POST
+
+  # 5. Lambda — Talk Request Guard (Strict per-sender anti-spam)
+  TalkRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../kohra-server/src
+      Handler: lambda-talk.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TalkInboxTable
+      Events:
+        SendTalkRequest:
+          Type: Api
+          Properties:
+            RestApiId: !Ref KohraApi
+            Path: /api/talk/request
+            Method: POST
+
+Outputs:
+  ApiBaseUrl:
+    Description: AWS API Gateway URL (set AWS_API_GATEWAY_URL and USE_AWS=true in kohra-app/src/services/config.ts)
+    Value: !Sub 'https://${KohraApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  HazardsTableName:
+    Value: !Ref HazardsTable
+  TalkInboxTableName:
+    Value: !Ref TalkInboxTable
