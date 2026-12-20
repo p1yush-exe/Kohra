@@ -16,6 +16,9 @@
       }
     },
     "android": {
+      "package": "com.kohra.copilot",
+      "versionCode": 1,
+      "usesCleartextTraffic": true,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -24,7 +27,8 @@
         "BLUETOOTH_SCAN",
         "BLUETOOTH_CONNECT",
         "BLUETOOTH_ADVERTISE",
-        "NEARBY_WIFI_DEVICES"
+        "NEARBY_WIFI_DEVICES",
+        "INTERNET"
       ]
     },
     "web": {
